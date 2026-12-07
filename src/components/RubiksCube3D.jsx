@@ -178,15 +178,22 @@ const MOVE_CONFIG = {
   B2: { axis: 'z', layer: -1, angle: Math.PI },
 };
 
+function normalizeMove(move) {
+  return move
+    .replace(/'/g, 'prime')
+    .replace(/2/g, '2');
+}
+
 export function createAnimationQueue(moves, duration = 500) {
   return moves.map(move => {
-    const config = MOVE_CONFIG[move];
+    const normalized = normalizeMove(move);
+    const config = MOVE_CONFIG[normalized];
     if (!config) return null;
     return {
       ...config,
       direction: config.angle > 0 ? 1 : -1,
       duration,
-      move,
+      move: normalized,
     };
   }).filter(Boolean);
 }
