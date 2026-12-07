@@ -185,7 +185,6 @@ function normalizeMove(move) {
 }
 
 export function createAnimationQueue(moves, duration = 500) {
-  console.log('Input moves:', moves);
   const result = moves.map(move => {
     const normalized = normalizeMove(move);
     const config = MOVE_CONFIG[normalized];
@@ -200,6 +199,5 @@ export function createAnimationQueue(moves, duration = 500) {
       move: normalized,
     };
   }).filter(Boolean);
-  console.log('Animation queue:', result);
   return result;
 }
