@@ -5,39 +5,36 @@ const TAPE_SYMBOLS = {
   START: '▶',
   END: '◀',
   HEAD: '▼',
-  CUBE_F: 'F',
-  CUBE_R: 'R',
-  CUBE_U: 'U',
-  CUBE_D: 'D',
-  CUBE_L: 'L',
-  CUBE_B: 'B',
 };
 
 const STATES = {
   INIT: 'q₀',
   READ_SCRAMBLE: 'q₁',
-  SOLVE_CROSS: 'q₂',
-  SOLVE_F2L: 'q₃',
-  SOLVE_OLL: 'q₄',
-  SOLVE_PLL: 'q₅',
-  OUTPUT: 'q₆',
-  HALT: 'q₇',
+  PARSE_MOVE: 'q₂',
+  SOLVE_CROSS: 'q₃',
+  SOLVE_F2L: 'q₄',
+  SOLVE_OLL: 'q₅',
+  SOLVE_PLL: 'q₆',
+  OUTPUT: 'q₇',
+  HALT: 'q₈',
 };
 
 const STATE_COLORS = {
   [STATES.INIT]: '#4ade80',
   [STATES.READ_SCRAMBLE]: '#60a5fa',
-  [STATES.SOLVE_CROSS]: '#fbbf24',
-  [STATES.SOLVE_F2L]: '#f97316',
-  [STATES.SOLVE_OLL]: '#ec4899',
-  [STATES.SOLVE_PLL]: '#a855f7',
-  [STATES.OUTPUT]: '#22d3ee',
+  [STATES.PARSE_MOVE]: '#fbbf24',
+  [STATES.SOLVE_CROSS]: '#f97316',
+  [STATES.SOLVE_F2L]: '#ec4899',
+  [STATES.SOLVE_OLL]: '#a855f7',
+  [STATES.SOLVE_PLL]: '#22d3ee',
+  [STATES.OUTPUT]: '#f472b6',
   [STATES.HALT]: '#ef4444',
 };
 
 const STATE_LABELS = {
   [STATES.INIT]: 'Initialize',
   [STATES.READ_SCRAMBLE]: 'Read Scramble',
+  [STATES.PARSE_MOVE]: 'Parse Move',
   [STATES.SOLVE_CROSS]: 'Solve Cross',
   [STATES.SOLVE_F2L]: 'Solve F2L',
   [STATES.SOLVE_OLL]: 'Solve OLL',
@@ -46,14 +43,15 @@ const STATE_LABELS = {
   [STATES.HALT]: 'Halt',
 };
 
-function TapeCell({ symbol, isHead, isActive, index, headPosition }) {
+function TapeCell({ symbol, isHead, index, headPosition }) {
   const isCurrentHead = isHead && index === headPosition;
   
   return (
     <div
-      className={`tape-cell ${isCurrentHead ? 'head' : ''} ${isActive ? 'active' : ''}`}
+      className={`tape-cell ${isCurrentHead ? 'head' : ''}`}
       style={{
-        '--cell-color': isCurrentHead ? '#fbbf24' : isActive ? '#60a5fa' : '#374151',
+        borderColor: isCurrentHead ? '#fbbf24' : '#4b5563',
+        background: isCurrentHead ? 'rgba(251, 191, 36, 0.1)' : '#1f2937',
       }}
     >
       <div className="cell-content">
@@ -71,26 +69,23 @@ function TapeCell({ symbol, isHead, isActive, index, headPosition }) {
   );
 }
 
-function StateIndicator({ currentState, states, onStateClick }) {
+function StateIndicator({ currentState }) {
   return (
     <div className="state-indicator">
-      <div className="state-label">Current State:</div>
+      <div className="state-label">Current State: {currentState} — {STATE_LABELS[currentState]}</div>
       <div className="state-bubbles">
-        {Object.entries(states).map(([key, label]) => (
-          <button
+        {Object.entries(STATE_LABELS).map(([key, label]) => (
+          <div
             key={key}
             className={`state-bubble ${currentState === key ? 'active' : ''}`}
             style={{
               backgroundColor: currentState === key ? STATE_COLORS[key] : '#374151',
               borderColor: currentState === key ? STATE_COLORS[key] : '#4b5563',
             }}
-            onClick={() => onStateClick(key)}
-            disabled={true}
             title={label}
           >
             {key}
-            <span className="state-tooltip">{label}</span>
-          </button>
+          </div>
         ))}
       </div>
     </div>
@@ -101,28 +96,30 @@ function TransitionTable({ transitions, currentTransition }) {
   return (
     <div className="transition-table">
       <div className="table-header">Transition Rules (δ)</div>
-      <table>
-        <thead>
-          <tr>
-            <th>Current State</th>
-            <th>Read Symbol</th>
-            <th>Write Symbol</th>
-            <th>Move</th>
-            <th>Next State</th>
-          </tr>
-        </thead>
-        <tbody>
-          {transitions.map((t, i) => (
-            <tr key={i} className={currentTransition === i ? 'active' : ''}>
-              <td>{t.fromState}</td>
-              <td>{t.read}</td>
-              <td>{t.write}</td>
-              <td>{t.move === 'L' ? '←' : t.move === 'R' ? '→' : '●'}</td>
-              <td>{t.toState}</td>
+      <div className="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Current State</th>
+              <th>Read</th>
+              <th>Write</th>
+              <th>Move</th>
+              <th>Next State</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {transitions.map((t, i) => (
+              <tr key={i} className={currentTransition === i ? 'active' : ''}>
+                <td>{t.fromState}</td>
+                <td><code>{t.read}</code></td>
+                <td><code>{t.write}</code></td>
+                <td>{t.move === 'L' ? '←' : t.move === 'R' ? '→' : '●'}</td>
+                <td>{t.toState}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -174,6 +171,16 @@ function StepControls({
   );
 }
 
+function extractFace(move) {
+  return move.charAt(0).toUpperCase();
+}
+
+function formatMove(move) {
+  return move
+    .replace(/'/g, '′')
+    .replace(/2/g, '²');
+}
+
 export function TuringMachineVisualization({ 
   scramble, 
   solution, 
@@ -185,11 +192,12 @@ export function TuringMachineVisualization({
   const [step, setStep] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [speed, setSpeed] = useState(500);
+  const [speed, setSpeed] = useState(400);
   const [transitions, setTransitions] = useState([]);
   const [currentTransition, setCurrentTransition] = useState(-1);
   const [totalSteps, setTotalSteps] = useState(0);
   
+  const runAnimationRef = useRef(null);
   const stepRef = useRef(0);
 
   const initializeTape = useCallback(() => {
@@ -198,9 +206,10 @@ export function TuringMachineVisualization({
     
     const tapeContent = [
       TAPE_SYMBOLS.START,
-      ...scrambleMoves.map(m => TAPE_SYMBOLS[`CUBE_${m.replace(/[2']/g, '')}`] || m),
+      ...scrambleMoves.map(m => formatMove(m)),
       TAPE_SYMBOLS.END,
-      ...solutionMoves.map(m => TAPE_SYMBOLS[`CUBE_${m.replace(/[2']/g, '')}`] || m),
+      TAPE_SYMBOLS.START,
+      ...solutionMoves.map(m => formatMove(m)),
       TAPE_SYMBOLS.END,
     ];
     
@@ -209,33 +218,39 @@ export function TuringMachineVisualization({
     setCurrentState(STATES.INIT);
     setStep(0);
     stepRef.current = 0;
+    setCurrentTransition(-1);
   }, [scramble, solution]);
 
   const buildTransitions = useCallback(() => {
+    const scrambleMoves = scramble.trim() ? scramble.trim().split(/\s+/) : [];
+    const solutionMoves = solution ? solution.split(/\s+/) : [];
+    const uniqueScrambleFaces = [...new Set(scrambleMoves.map(extractFace))];
+    const uniqueSolutionFaces = [...new Set(solutionMoves.map(extractFace))];
+    const allFaces = [...new Set([...uniqueScrambleFaces, ...uniqueSolutionFaces])];
+    
     const trans = [
       { fromState: STATES.INIT, read: TAPE_SYMBOLS.START, write: TAPE_SYMBOLS.START, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.CUBE_F, write: TAPE_SYMBOLS.CUBE_F, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.CUBE_R, write: TAPE_SYMBOLS.CUBE_R, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.CUBE_U, write: TAPE_SYMBOLS.CUBE_U, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.CUBE_D, write: TAPE_SYMBOLS.CUBE_D, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.CUBE_L, write: TAPE_SYMBOLS.CUBE_L, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.CUBE_B, write: TAPE_SYMBOLS.CUBE_B, move: 'R', toState: STATES.READ_SCRAMBLE },
-      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.SOLVE_CROSS },
-      { fromState: STATES.SOLVE_CROSS, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.SOLVE_F2L },
-      { fromState: STATES.SOLVE_F2L, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.SOLVE_OLL },
-      { fromState: STATES.SOLVE_OLL, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.SOLVE_PLL },
-      { fromState: STATES.SOLVE_PLL, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.CUBE_F, write: TAPE_SYMBOLS.CUBE_F, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.CUBE_R, write: TAPE_SYMBOLS.CUBE_R, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.CUBE_U, write: TAPE_SYMBOLS.CUBE_U, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.CUBE_D, write: TAPE_SYMBOLS.CUBE_D, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.CUBE_L, write: TAPE_SYMBOLS.CUBE_L, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.CUBE_B, write: TAPE_SYMBOLS.CUBE_B, move: 'R', toState: STATES.OUTPUT },
-      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.HALT },
     ];
+    
+    allFaces.forEach(face => {
+      trans.push(
+        { fromState: STATES.READ_SCRAMBLE, read: face, write: face, move: 'R', toState: STATES.READ_SCRAMBLE },
+        { fromState: STATES.OUTPUT, read: face, write: face, move: 'R', toState: STATES.OUTPUT }
+      );
+    });
+    
+    trans.push(
+      { fromState: STATES.READ_SCRAMBLE, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.SOLVE_CROSS },
+      { fromState: STATES.SOLVE_CROSS, read: TAPE_SYMBOLS.START, write: TAPE_SYMBOLS.START, move: 'R', toState: STATES.SOLVE_F2L },
+      { fromState: STATES.SOLVE_F2L, read: TAPE_SYMBOLS.START, write: TAPE_SYMBOLS.START, move: 'R', toState: STATES.SOLVE_OLL },
+      { fromState: STATES.SOLVE_OLL, read: TAPE_SYMBOLS.START, write: TAPE_SYMBOLS.START, move: 'R', toState: STATES.SOLVE_PLL },
+      { fromState: STATES.SOLVE_PLL, read: TAPE_SYMBOLS.START, write: TAPE_SYMBOLS.START, move: 'R', toState: STATES.OUTPUT },
+      { fromState: STATES.OUTPUT, read: TAPE_SYMBOLS.END, write: TAPE_SYMBOLS.END, move: 'R', toState: STATES.HALT },
+    );
+    
     setTransitions(trans);
-    setTotalSteps(trans.length + 5);
-  }, []);
+    setTotalSteps(trans.length);
+  }, [scramble, solution]);
 
   useEffect(() => {
     initializeTape();
@@ -273,8 +288,6 @@ export function TuringMachineVisualization({
     setStep(stepRef.current);
   }, [tape, headPosition, transitions, onComplete]);
 
-  const runAnimationRef = useRef(null);
-  
   const runAnimation = useCallback(() => {
     if (!isRunning || isPaused) return;
     
@@ -327,8 +340,9 @@ export function TuringMachineVisualization({
     setSpeed(newSpeed);
   };
 
-  const visibleTapeStart = Math.max(0, headPosition - 10);
-  const visibleTapeEnd = Math.min(tape.length, headPosition + 11);
+  const visibleRange = 12;
+  const visibleTapeStart = Math.max(0, headPosition - visibleRange);
+  const visibleTapeEnd = Math.min(tape.length, headPosition + visibleRange + 1);
   const visibleTape = tape.slice(visibleTapeStart, visibleTapeEnd);
 
   return (
@@ -342,11 +356,7 @@ export function TuringMachineVisualization({
         </div>
       </div>
 
-      <StateIndicator 
-        currentState={currentState} 
-        states={STATE_LABELS}
-        onStateClick={() => {}}
-      />
+      <StateIndicator currentState={currentState} />
 
       <div className="tape-container">
         <div className="tape-track">
@@ -355,18 +365,16 @@ export function TuringMachineVisualization({
               key={visibleTapeStart + i}
               symbol={symbol}
               isHead={true}
-              isActive={false}
               index={visibleTapeStart + i}
               headPosition={headPosition}
             />
           ))}
         </div>
         <div className="tape-legend">
-          <span>▶ Start</span>
-          <span>□ Blank</span>
+          <span>▶ Region Start</span>
+          <span>◀ Region End</span>
           <span>F R U D L B</span>
-          <span>◀ End</span>
-          <span>▼ Head</span>
+          <span>▼ Head Position</span>
         </div>
       </div>
 
