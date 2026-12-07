@@ -3,11 +3,11 @@ import { RubiksCube } from 'rubiks-cube-solver';
 const SOLVED_STATE = 'fffffffffrrrrrrrrruuuuuuuuudddddddddlllllllllbbbbbbbbb';
 
 const FACE_COLORS = {
-  f: '#FFFFFF', // White (Front)
+  f: '#00FF00', // Green (Front)
   r: '#FF0000', // Red (Right)
-  u: '#FFFF00', // Yellow (Up)
-  d: '#FFA500', // Orange (Down)
-  l: '#00FF00', // Green (Left)
+  u: '#FFFFFF', // White (Up)
+  d: '#FFFF00', // Yellow (Down)
+  l: '#FFA500', // Orange (Left)
   b: '#0000FF', // Blue (Back)
 };
 

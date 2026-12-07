@@ -130,11 +130,11 @@ function CubeVisualization({ scramble, animating, animationQueue, onAnimationCom
         />
       </div>
       <div className="cube-legend">
-        <span>F: Front (White)</span>
+        <span>F: Front (Green)</span>
         <span>R: Right (Red)</span>
-        <span>U: Up (Yellow)</span>
-        <span>D: Down (Orange)</span>
-        <span>L: Left (Green)</span>
+        <span>U: Up (White)</span>
+        <span>D: Down (Yellow)</span>
+        <span>L: Left (Orange)</span>
         <span>B: Back (Blue)</span>
       </div>
     </div>
