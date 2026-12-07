@@ -67,24 +67,14 @@ function Cubie({ position, colors, animation }) {
   );
 }
 
-export function RubiksCube3DAnimated({ cubeState, animationQueue, onQueueComplete }) {
-  const [currentAnimation, setCurrentAnimation] = useState(null);
-  const [queueIndex, setQueueIndex] = useState(0);
-  const cubies = getCubieData(cubeState);
-
-  useEffect(() => {
-    if (animationQueue.length === 0) {
-      setCurrentAnimation(null);
-      setQueueIndex(0);
-      return;
-    }
-
-    if (queueIndex < animationQueue.length) {
-      const anim = animationQueue[queueIndex];
-      setCurrentAnimation({ ...anim, active: true, progress: 0, completed: false });
-    }
-  }, [animationQueue, queueIndex]);
-
+function AnimationController({ 
+  animationQueue, 
+  currentAnimation, 
+  setCurrentAnimation, 
+  queueIndex, 
+  setQueueIndex, 
+  onQueueComplete 
+}) {
   useFrame((_state, delta) => {
     if (!currentAnimation || !currentAnimation.active) return;
 
@@ -107,6 +97,27 @@ export function RubiksCube3DAnimated({ cubeState, animationQueue, onQueueComplet
     }
   });
 
+  return null;
+}
+
+export function RubiksCube3DAnimated({ cubeState, animationQueue, onQueueComplete }) {
+  const [currentAnimation, setCurrentAnimation] = useState(null);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const cubies = getCubieData(cubeState);
+
+  useEffect(() => {
+    if (animationQueue.length === 0) {
+      setCurrentAnimation(null);
+      setQueueIndex(0);
+      return;
+    }
+
+    if (queueIndex < animationQueue.length) {
+      const anim = animationQueue[queueIndex];
+      setCurrentAnimation({ ...anim, active: true, progress: 0, completed: false });
+    }
+  }, [animationQueue, queueIndex]);
+
   return (
     <Canvas
       camera={{ position: [3, 3, 5], fov: 40 }}
@@ -126,6 +137,15 @@ export function RubiksCube3DAnimated({ cubeState, animationQueue, onQueueComplet
           />
         ))}
       </group>
+      
+      <AnimationController
+        animationQueue={animationQueue}
+        currentAnimation={currentAnimation}
+        setCurrentAnimation={setCurrentAnimation}
+        queueIndex={queueIndex}
+        setQueueIndex={setQueueIndex}
+        onQueueComplete={onQueueComplete}
+      />
       
       <OrbitControls 
         enableZoom={true} 
