@@ -185,10 +185,14 @@ function normalizeMove(move) {
 }
 
 export function createAnimationQueue(moves, duration = 500) {
-  return moves.map(move => {
+  console.log('Input moves:', moves);
+  const result = moves.map(move => {
     const normalized = normalizeMove(move);
     const config = MOVE_CONFIG[normalized];
-    if (!config) return null;
+    if (!config) {
+      console.warn('Unknown move:', move, '->', normalized);
+      return null;
+    }
     return {
       ...config,
       direction: config.angle > 0 ? 1 : -1,
@@ -196,4 +200,6 @@ export function createAnimationQueue(moves, duration = 500) {
       move: normalized,
     };
   }).filter(Boolean);
+  console.log('Animation queue:', result);
+  return result;
 }

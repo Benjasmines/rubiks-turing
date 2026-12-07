@@ -164,6 +164,8 @@ function App() {
 
     try {
       const result = solveCube(scramble);
+      console.log('Solver result:', result);
+      console.log('Moves array:', result.moveArray);
       setSolution(result.moves);
       setPartitions(result.partitions);
       setMoveCount(result.moveArray.length);
