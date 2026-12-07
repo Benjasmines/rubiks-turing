@@ -159,22 +159,22 @@ export function RubiksCube3DAnimated({ cubeState, animationQueue, onQueueComplet
 
 const MOVE_CONFIG = {
   R: { axis: 'x', layer: 1, angle: Math.PI / 2 },
-  Rprime: { axis: 'x', layer: 1, angle: -Math.PI / 2 },
+  'Rprime': { axis: 'x', layer: 1, angle: -Math.PI / 2 },
   R2: { axis: 'x', layer: 1, angle: Math.PI },
   L: { axis: 'x', layer: -1, angle: -Math.PI / 2 },
-  Lprime: { axis: 'x', layer: -1, angle: Math.PI / 2 },
+  'Lprime': { axis: 'x', layer: -1, angle: Math.PI / 2 },
   L2: { axis: 'x', layer: -1, angle: Math.PI },
   U: { axis: 'y', layer: 1, angle: -Math.PI / 2 },
-  Uprime: { axis: 'y', layer: 1, angle: Math.PI / 2 },
+  'Uprime': { axis: 'y', layer: 1, angle: Math.PI / 2 },
   U2: { axis: 'y', layer: 1, angle: Math.PI },
   D: { axis: 'y', layer: -1, angle: Math.PI / 2 },
-  Dprime: { axis: 'y', layer: -1, angle: -Math.PI / 2 },
+  'Dprime': { axis: 'y', layer: -1, angle: -Math.PI / 2 },
   D2: { axis: 'y', layer: -1, angle: Math.PI },
   F: { axis: 'z', layer: 1, angle: -Math.PI / 2 },
-  Fprime: { axis: 'z', layer: 1, angle: Math.PI / 2 },
+  'Fprime': { axis: 'z', layer: 1, angle: Math.PI / 2 },
   F2: { axis: 'z', layer: 1, angle: Math.PI },
   B: { axis: 'z', layer: -1, angle: Math.PI / 2 },
-  Bprime: { axis: 'z', layer: -1, angle: -Math.PI / 2 },
+  'Bprime': { axis: 'z', layer: -1, angle: -Math.PI / 2 },
   B2: { axis: 'z', layer: -1, angle: Math.PI },
 };
 
